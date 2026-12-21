@@ -1,0 +1,61 @@
+{
+  "name": "kiem-duyet-video",
+  "version": "1.0.0",
+  "description": "Kiểm duyệt video trước phát sóng, chạy ngoại tuyến",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-wasm": "^4.22.0",
+    "@tesseract.js-data/vie": "^1.0.0",
+    "@vladmandic/face-api": "^1.7.15",
+    "dictionary-vi": "^3.0.0",
+    "ffmpeg-static": "^5.3.0",
+    "jpeg-js": "^0.4.4",
+    "nsfwjs": "^4.3.0",
+    "nspell": "^2.1.5",
+    "tesseract.js": "^7.0.0"
+  },
+  "productName": "Kiểm duyệt video",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "vn.kiemduyet.video",
+    "productName": "Kiểm duyệt video",
+    "asar": false,
+    "files": [
+      "main.js",
+      "preload.js",
+      "worker.js",
+      "core.js",
+      "index.html",
+      "package.json",
+      "node_modules/**/*",
+      "!node_modules/**/{test,tests,docs,*.md,*.map}",
+      "!node_modules/nsfwjs/dist/models/inception_v3/**",
+      "!node_modules/nsfwjs/dist/models/mobilenet_v2_mid/**",
+      "!node_modules/@vladmandic/face-api/model/face_{recognition,landmark,expression}*",
+      "!node_modules/@vladmandic/face-api/model/tiny_face*",
+      "!node_modules/@tensorflow/tfjs-backend-wasm/dist/*-threaded-simd*"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.video"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Kiểm duyệt video</title>
+<style>
+:root{--bg:#e9edf0;--card:#fff;--ink:#17222b;--mute:#5a6873;--line:#cbd3da;--acc:#0b6e75;--bad:#b3261e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:14px;padding:14px;height:100vh}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+h1{font-size:20px;margin:0}input,select,textarea,button{font:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:#fff;color:inherit}
+textarea{min-height:110px;width:100%}button{cursor:pointer}button:disabled{opacity:.45}.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+progress{width:100%;accent-color:var(--acc)}small{color:var(--mute)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.item{border-top:1px solid var(--line);padding-top:10px;display:grid;grid-template-columns:150px 1fr;gap:10px}.item img{width:100%;border-radius:4px}.item.skip{opacity:.45}
+</style></head><body>
+<section>
+<h1>Kiểm duyệt video trước phát sóng</h1>
+<div class="row"><button id="pick" class="main">Chọn video…</button><span id="fname"><small>Chưa chọn</small></span></div>
+<label>Lấy 1 khung hình mỗi <select id="step"><option value="1">1 giây</option><option value="2">2 giây</option><option value="3" selected>3 giây</option><option value="5">5 giây</option></select></label>
+<label>Danh sách tên và chức danh chuẩn (mỗi người một dòng)<textarea id="names" placeholder="Nguyễn Văn A - Giám đốc Sở Y tế"></textarea></label>
+<div class="row"><button id="go" class="main" disabled>Bắt đầu quét</button><button id="stop" disabled>Dừng</button><button id="save" disabled>Lưu báo cáo HTM</button></div>
+<progress id="bar" value="0" max="1"></progress><div id="status" role="status"></div>
+<small>Chạy hoàn toàn trên máy, không gửi dữ liệu ra ngoài. Kiểm tra: cờ ba sọc, hình nhạy cảm, mặt trẻ em còn nét, lỗi chính tả và tên chức danh, lệch field. Chưa có nhận diện bạo lực và không kiểm tra âm thanh. Kết quả chỉ là gợi ý.</small>
+</section>
+<section><h2 id="count" style="font-size:17px;margin:0">Chưa có cảnh báo</h2><div id="list"></div></section>
+<script>
+const $=i=>document.getElementById(i),L={co_vnch:'Cờ Việt Nam Cộng Hòa',phan_cam:'Hình ảnh phản cảm',tre_em:'Trẻ em chưa che mờ',chinh_ta:'Lỗi chính tả / tên, chức danh',field:'Lệch field'};
+const tc=s=>new Date(s*1000).toISOString().slice(11,19);let file='',issues=[],states={},running=false;
+function render(){const l=$('list');l.textContent='';$('count').textContent=issues.length?issues.length+' cảnh báo':'Chưa có cảnh báo';
+issues.forEach((it,n)=>{const e=document.createElement('div');e.className='item '+(states[n]||'');const im=new Image();if(it.thumb)im.src=it.thumb;im.alt='';
+const b=document.createElement('div'),h=document.createElement('b'),p=document.createElement('div'),r=document.createElement('div');r.className='row';
+h.textContent=tc(it.t)+', '+L[it.type]+' (mức '+it.level+')';p.textContent=it.desc+' '+it.fix;
+for(const[s,t]of[['ok','Xác nhận lỗi'],['skip','Bỏ qua']]){const k=document.createElement('button');k.textContent=t;if(states[n]===s)k.className='main';k.onclick=()=>{states[n]=states[n]===s?'':s;render()};r.append(k)}
+b.append(h,p,r);e.append(im,b);l.append(e)})}
+$('pick').onclick=async()=>{const f=await api.pick();if(!f)return;file=f;$('fname').textContent=f.split(/[\\/]/).pop();$('go').disabled=false};
+$('go').onclick=()=>{issues=[];states={};render();running=true;$('go').disabled=$('pick').disabled=$('save').disabled=true;$('stop').disabled=false;$('bar').value=0;api.run(file,{step:+$('step').value,names:$('names').value})};
+$('stop').onclick=()=>{api.stop();$('status').textContent='Đang dừng…'};
+$('save').onclick=async()=>{const p=await api.save(states);if(p)$('status').textContent='Đã lưu báo cáo: '+p};
+api.on(e=>{if(e.kind==='status')$('status').textContent=e.text;else if(e.kind==='progress')$('bar').value=e.value;
+else if(e.kind==='issue'){issues.push(e.issue);issues.sort((a,b)=>a.t-b.t);render()}
+else if(e.kind==='done'||e.kind==='error'){running=false;$('go').disabled=$('pick').disabled=false;$('stop').disabled=true;
+if(e.kind==='error'){$('status').textContent='Lỗi: '+e.text;return}
+issues=e.issues;states={};render();$('bar').value=1;$('save').disabled=false;api.save(states).then(p=>$('status').textContent='Quét xong ('+e.coverage+'). Đã lưu báo cáo: '+p)}});
+</script></body></html>
